@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Quiz App</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #f5f7fb;
+    margin: 0;
+    padding: 40px 20px;
+    color: #333;
+}
+
+.card {
+    max-width: 850px;
+    margin: auto;
+    background: #fff;
+    border-radius: 16px;
+    padding: 32px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+}
+
+#progress {
+    font-size: 14px;
+    font-weight: 600;
+    color: #666;
+    margin-bottom: 10px;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 10px;
+    background: #e5e7eb;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 25px;
+}
+
+.progress-fill {
+    height: 100%;
+    width: 0%;
+    background: #2563eb;
+    transition: width 0.3s ease;
+}
+
+.question {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 15px;
+}
+
+#questionImage {
+    max-width: 100%;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    display: none;
+}
+
+.option {
+    margin-bottom: 12px;
+}
+
+.option label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.option label:hover {
+    border-color: #2563eb;
+    background: #f8fbff;
+}
+
+.option input {
+    width: 18px;
+    height: 18px;
+}
+
+button {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 24px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 15px;
+    margin-right: 10px;
+}
+
+#submitBtn {
+    background: #2563eb;
+    color: white;
+}
+
+#submitBtn:hover:not(:disabled) {
+    background: #1d4ed8;
+}
+
+#nextBtn {
+    background: #10b981;
+    color: white;
+    display: none;
+}
+
+#nextBtn:hover {
+    background: #059669;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#result {
+    margin-top: 20px;
+    padding: 14px;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.correct {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+}
+
+.wrong {
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+}
+
+#summary {
+    display: none;
+    text-align: center;
+}
+
+#score h3 {
+    font-size: 40px;
+    color: #2563eb;
+}
+</style>
+</head>
+
+<body>
+
+<div id="quiz" class="card">
+
+    <div id="progress"></div>
+
+    <div class="progress-bar">
+        <div id="progressFill" class="progress-fill"></div>
+    </div>
+
+    <div id="question" class="question"></div>
+
+    <img id="questionImage">
+
+    <div id="options"></div>
+
+    <button id="submitBtn">Submit</button>
+    <button id="nextBtn">Next</button>
+
+    <div id="result"></div>
+</div>
+
+<div id="summary" class="card">
+    <h2>Kết quả</h2>
+    <div id="score"></div>
+
+    <button onclick="location.reload()">
+        Làm lại
+    </button>
+</div>
+
+<script>
+
+// ================= DATA =================
+const questions = [
+  {
+    "question": "You ask Microsoft 365 Copilot to create a report based on information from the web. You verify the response and discover that some information is fictional. What is this an example of?",
+    "options": [
+      "deepfake",
+      "fabrication",
+      "overreliance",
+      "prompt injection",
+      "bias"
+    ],
+    "answers": [
+      "fabrication"
+    ]
+  },
+  {
+    "question": "If you start a temporary chat in Microsoft 365 Copilot, and then start a new chat, all the prompts and responses from the temporary chat will be _______.",
+    "options": [
+      "deleted immediately.",
+      "deleted after one hour.",
+      "moved to a private notebook.",
+      "moved to your Microsoft OneDrive."
+    ],
+    "answers": [
+      "deleted immediately."
+    ]
+  },
+  {
+    "question": "You are using Microsoft 365 Copilot to plan a trip and have asked Copilot to remember several details about the trip. You cancel the trip plans. You need to ensure that Copilot forgets the details. What should you do?",
+    "options": [
+      "From the My Account portal, delete the Copilot activity history.",
+      "From Copilot, delete memories.",
+      "From Copilot, delete custom instructions.",
+      "From Copilot, delete all the conversation about the trip."
+    ],
+    "answers": [
+      "From Copilot, delete memories."
+    ]
+  },
+  {
+    "question": "You are a marketing assistant preparing for a budget meeting with your manager.You need to evaluate key spending and performance trends from the last year to understand which marketing channels deliver the best return on investment (ROI).What should you use in Microsoft 365 Copilot to achieve the goal? More than one answer choice may achieve the goal. Select the BEST answer.",
+    "options": [
+      "the Analyst agent",
+      "Chat",
+      "the Researcher agent",
+      "a notebook"
+    ],
+    "answers": [
+      "the Analyst agent"
+    ]
+  },
+  {
+    "question": "You have several pages in Microsoft 365 Copilot related to the research you are doing for a new product. You need to simplify your ability to have many different Copilot conversations about the pages. What should you do first?",
+    "options": [
+      "Create a story.",
+      "Add the pages to a notebook.",
+      "Add the pages to a conversation.",
+      "Download the pages locally"
+    ],
+    "answers": [
+      "Add the pages to a notebook."
+    ]
+  },
+  {
+    "question": "You are creating a custom analytics agent in the Microsoft 365 Copilot app. The agent will use Microsoft Excel files that contain sales data as knowledge. You need to ensure that the agent can create visualizations, perform mathematical operations, create aggregations, and analyze the data in the files. What should you add to the agent?",
+    "options": [
+      "a suggested prompt",
+      "code interpreter",
+      "image generator",
+      "a template"
+    ],
+    "answers": [
+      "code interpreter"
+    ]
+  },
+  {
+    "question": "You create a prompt in Microsoft 365 Copilot to help you create a draft project report. You need the prompt to be available in the Copilot Prompt Gallery. What should you do first?",
+    "options": [
+      "Create a notebook.",
+      "Add an agent",
+      "Create a page.",
+      "Run the prompt."
+    ],
+    "answers": [
+      "Run the prompt."
+    ]
+  },
+  {
+    "question": "You create a Microsoft 365 Copilot notebook and add a file named Process.docx from a local folder. Yesterday, you updated Process.docx in the local folder. What will occur when you chat in the notebook?",
+    "options": [
+      "The chat will reference the most recent version of Process.docx.",
+      "The chat will reference both versions of Process.docx.",
+      "The chat will reference only the original version of Process.docx."
+    ],
+    "answers": [
+      "The chat will reference only the original version of Process.docx."
+    ]
+  },
+  {
+    "question": "You have several separate Microsoft 365 Copilot conversations. You need to gather the conversations so that you can find them more easily, and the conversations can share the same reference material. What is the best solution to achieve the goal? More than one answer choice may achieve the goal. Select the BEST answer.",
+    "options": [
+      "a notebook",
+      "an agent",
+      "an app",
+      "a page"
+    ],
+    "answers": [
+      "a notebook"
+    ]
+  },
+  {
+    "question": "You plan to use a notebook in Microsoft 365 Copilot. What is the purpose of a notebook?",
+    "options": [
+      "to create a transcript of a conversation that you can easily email to other users",
+      "to provide a private location that can be used to organize reference materials across related conversations",
+      "to generate a summary of all the interactions you had with Copilot during a specific conversation"
+    ],
+    "answers": [
+      "to provide a private location that can be used to organize reference materials across related conversations"
+    ]
+  },
+  {
+    "question": "You have a Microsoft Excel workbook open that contains a table. The table contains sales data and the following columns:• OrderDate• OrderNumber• AmountYou plan to use Microsoft Copilot in Excel to generate a monthly summary of the sales data in the table.What should you include in the prompt to generate an effective summary?\nMore than one answer choice may achieve the goal. Select the BEST answer.",
+    "options": [
+      "the desired format of the response",
+      "a specific cell range from the worksheet",
+      "the file name of the workbook",
+      "the clear goal of the summary",
+      "a formula to calculate monthly totals"
+    ],
+    "answers": [
+      "the clear goal of the summary"
+    ]
+  },
+  {
+    "question": "You are creating a prompt in Microsoft 365 Copilot to get information about a proposal.You need to ensure that the response is grounded in the proposal's information.What is the best approach to achieve the goal? More than one answer choice may achieve the goal. Select the BEST answer",
+    "options": [
+      "Add context about the intended audience.",
+      "Instruct Copilot to rely on its training data to infer proposal details.",
+      "Reference the proposal content in the prompt.",
+      "Add a specific goal that you want Copilot to accomplish."
+    ],
+    "answers": [
+      "Reference the proposal content in the prompt."
+    ]
+  },
+  {
+    "question": "You need to improve prompt-grounding during a Microsoft 365 Copilot conversation.What is the best approach to achieve the goal? More than one answer choice may achieve the goal. Select the BEST answer.",
+    "options": [
+      "Use shorter prompts.",
+      "Provide the desired output format.",
+      "Avoid technical jargon.",
+      "Reference specific files."
+    ],
+    "answers": [
+      "Reference specific files."
+    ]
+  },
+  {
+    "question": "You create a Microsoft 365 Copilot notebook and add a file named Process.docx from a Microsoft SharePoint site as a reference. Yesterday, a user updated Process.docx in the SharePoint site. What will occur when you chat in the notebook?",
+    "options": [
+      "The chat will reference only the original version of Process.docx.",
+      "The chat will reference the most recent version of Process.docx.",
+      "The chat will reference both versions of Process.docx."
+    ],
+    "answers": [
+      "The chat will reference the most recent version of Process.docx."
+    ]
+  },
+  {
+    "question": "You use Microsoft 365 Copilot. You discover that you had a conversation that used a knowledge source that contains confidential information. You need to delete the conversation data without requiring administrative approval. You must retain your other conversations, if possible. What should you use?",
+    "options": [
+      "the Microsoft 365 admin center",
+      "the My Account portal in Microsoft 365 Copilot",
+      "the Microsoft Purview compliance portal",
+      "the Microsoft 365 Copilot app"
+    ],
+    "answers": [
+      "the Microsoft 365 Copilot app"
+    ]
+  },
+  {
+    "question": "You have an open Microsoft 365 Copilot conversation. You need to chat with an agent named Agent1 during the conversation. What should you enter to call Agent1?",
+    "options": [
+      "[Agent1]",
+      "#Agent1",
+      "/Agent1",
+      "@Agent1"
+    ],
+    "answers": [
+      "@Agent1"
+    ]
+  },
+  {
+    "question": "You are using Microsoft 365 Copilot to enhance your productivity in Microsoft Excel.Which two tasks can you achieve by using Copilot in Excel? Each correct answer presents a complete the solution.NOTE: Each correct selection is worth one point.",
+    "options": [
+      "Customize the conditional formatting rules for your data.",
+      "Insert a custom chart that has specific formatting.",
+      "Generate a summary of key insights from your data.",
+      "Build a pivot table based on your data."
+    ],
+    "answers": [
+      "Generate a summary of key insights from your data.",
+      "Build a pivot table based on your data."
+    ]
+  },
+  {
+    "question": "You are using Microsoft 365 Copilot to enhance your productivity in Microsoft Word.Which two tasks can you achieve by using Copilot in Word? Each correct answer presents a complete the solution.NOTE: Each correct selection is worth one point.",
+    "options": [
+      "Insert a table of contents based on the headings in your document.",
+      "Customize the page margins to match your company's document standards.",
+      "Generate a summary of the key points in your document.",
+      "Insert a custom watermark that has specific text and formatting."
+    ],
+    "answers": [
+      "Insert a table of contents based on the headings in your document.",
+      "Generate a summary of the key points in your document."
+    ]
+  },
+  {
+    "question": "HOTSPOT -Select the answer that correctly completes the sentence.",
+    "options": [
+      "deleted immediately",
+      "deleted after one hour",
+      "moved to a private notebook",
+      "moved to your Microsoft OneDrive"
+    ],
+    "answers": [
+      "deleted immediately"
+    ],
+    "image": "./Exam Results — CertLab_files/1779762645713.png"
+  },
+  {
+    "question": "You are using Microsoft 365 Copilot to enhance your productivity in Microsoft Outlook.Which two tasks can you achieve by using Copilot in Outlook? Each correct answer presents a complete the solution.NOTE: Each correct selection is worth one point.",
+    "options": [
+      "Insert a custom HTML signature that has specific formatting.",
+      "Generate a draft response to an email based on the context of the conversation.",
+      "Create a summary of unread emails in your inbox.",
+      "Customize the folder structure to organize your emails."
+    ],
+    "answers": [
+      "Generate a draft response to an email based on the context of the conversation.",
+      "Create a summary of unread emails in your inbox."
+    ]
+  },
+  {
+    "question": "You have a Microsoft 365 Copilot license.You are preparing a business presentation by using Copilot in PowerPoint.Which two tasks can you achieve by using Copilot in PowerPoint? Each correct answer presents a complete the solution.NOTE: Each correct selection is worth one point.",
+    "options": [
+      "Insert a custom animation for a specific object on a slide.",
+      "Create a slide layout based on the content of your presentation.",
+      "Customize the design theme of your presentation to match your company's branding.",
+      "Produce a summary slide based on the key points in your presentation."
+    ],
+    "answers": [
+      "Create a slide layout based on the content of your presentation.",
+      "Produce a summary slide based on the key points in your presentation."
+    ]
+  },
+  {
+    "question": "You are using Microsoft 365 Copilot to enhance your productivity in Microsoft Teams.Which two tasks can you achieve by using Copilot in Teams? Each correct answer presents a complete the solution.NOTE: Each correct selection is worth one point.",
+    "options": [
+      "Mute and unmute participants in a meeting based on their location.",
+      "Create a custom background and add the background to your video calls.",
+      "Create a meeting summary, including key decisions and action items.",
+      "Draft a response to a channel message based on the context of the conversation."
+    ],
+    "answers": [
+      "Create a meeting summary, including key decisions and action items.",
+      "Draft a response to a channel message based on the context of the conversation."
+    ]
+  },
+  {
+    "question": "A colleague from another company shares a link to a prompt.When you select the link, you receive the following response: \"Prompt not found. Sorry, it looks like the prompt is no longer available.\"What is a possible cause of the response?",
+    "options": [
+      "The prompt is outdated.",
+      "The prompt is outside of your organization.",
+      "The prompt contains a reference to a file that you do NOT have access to.",
+      "The prompt is a scheduled prompt.",
+      "The prompt contains a file that has a sensitivity label applied."
+    ],
+    "answers": [
+      "The prompt is outside of your organization."
+    ]
+  },
+  {
+    "question": "You run a saved prompt and receive the following response: \"You asked for a summary of File.docx. However, the file appears to be either empty, corrupted, or in a format that I cannot process.\"What is a possible cause of the response?",
+    "options": [
+      "You did NOT schedule the prompt to run.",
+      "You ran the prompt from a web app instead of a desktop app.",
+      "You used the wrong agent to run the prompt.",
+      "You do NOT have access to the file."
+    ],
+    "answers": [
+      "You do NOT have access to the file."
+    ]
+  },
+  {
+    "question": "You receive several images from a colleague.You suspect that the images were generated by using Microsoft 365 Copilot.What can you use to verify whether the images were AI-generated?",
+    "options": [
+      "file names",
+      "watermarks",
+      "content credentials",
+      "file descriptions"
+    ],
+    "answers": [
+      "content credentials"
+    ]
+  },
+  {
+    "question": "You are a merchandiser who is planning for the upcoming season.You prompt Microsoft 365 Copilot to suggest which products to stock based on historical sales data. Without reviewing the suggestions or checking current market trends, you place a large order based solely on the output of Copilot.What is this an example of?",
+    "options": [
+      "verification",
+      "overreliance",
+      "fabrication",
+      "prompt injection"
+    ],
+    "answers": [
+      "overreliance"
+    ]
+  },
+  {
+    "question": "You are discussing Microsoft 365 Copilot with a colleague. The colleague asks which data Copilot uses to answer questions when using the Work scope.\nWhat should you tell your colleague?",
+    "options": [
+      "Copilot provides responses based only on data that the user can access and the general knowledge that Copilot was trained on.",
+      "Copilot provides responses based on all the data in your organization's Microsoft 365 environment and the general knowledge that Copilot was trained on.",
+      "Copilot provides responses based only on data that the user can access.",
+      "Copilot provides responses based only on the general knowledge that Copilot was trained on."
+    ],
+    "answers": [
+      "Copilot provides responses based only on data that the user can access and the general knowledge that Copilot was trained on."
+    ]
+  },
+  {
+    "question": "HOTSPOT - For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "YES - NO - YES",
+      "NO - YES - NO",
+      "YES - YES - NO",
+      "NO - YES - YES"
+    ],
+    "answers": [
+      "YES - NO - YES"
+    ],
+    "image": "./Exam Results — CertLab_files/q12.png"
+  },
+  {
+    "question": "HOTSPOT - For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "YES- NO - YES",
+      "NO - YES - YES",
+      "NO - NO - YES",
+      "YES - NO - NO"
+    ],
+    "answers": [
+      "NO - YES - YES"
+    ],
+    "image": "./Exam Results — CertLab_files/q13.png"
+  },
+  {
+    "question": "HOTSPOT - You use Microsoft 365 Copilot. For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "NO-NO-YES",
+      "YES-NO-YES",
+      "YES-NO-NO",
+      "YES-YES-YES"
+    ],
+    "answers": [
+      "NO-NO-YES"
+    ],
+    "image": "./Exam Results — CertLab_files/q14.png"
+  },
+  {
+    "question": "HOTSPOT - For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "YES-YES-NO",
+      "NO-NO-YES",
+      "NO-YES-NO",
+      "YES-NO-YES"
+    ],
+    "answers": [
+      "NO-NO-YES"
+    ],
+    "image": "./Exam Results — CertLab_files/q15.png"
+  },
+  {
+    "question": "HOTSPOT - For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "YES — YES — YES",
+      "NO — YES — NO",
+      "YES — NO — YES",
+      "NO — NO — YES"
+    ],
+    "answers": [
+      "YES — YES — YES"
+    ],
+    "image": "./Exam Results — CertLab_files/q16.png"
+  },
+  {
+    "question": "HOTSPOT - You have a Microsoft 365 subscription. You do NOT have a Microsoft 365 Copilot license. For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "YES — YES — YES",
+      "YES — YES — NO",
+      "NO — YES — YES",
+      "NO — NO — NO"
+    ],
+    "answers": [
+      "YES — YES — NO"
+    ],
+    "image": "./Exam Results — CertLab_files/q17.png"
+  },
+  {
+    "question": "You open Microsoft 356 Copilot as shown in the following exhibit. What can you infer about the Standings conversation?",
+    "options": [
+      "The conversation contains only anonymous data.",
+      "The conversation contains a verified response.",
+      "The conversation was added to a notebook.",
+      "The conversation contains a scheduled prompt.",
+      "The conversation was shared."
+    ],
+    "answers": [
+      "The conversation was shared."
+    ],
+    "image": "./Exam Results — CertLab_files/q18.png"
+  },
+  {
+    "question": "HOTSPOT - Select the answer that correctly completes the sentence.",
+    "options": [
+      "The Common Data Model",
+      "Enterprise data protection (EDP)",
+      "Sensitivity labels",
+      "Zero Trust"
+    ],
+    "answers": [
+      "Enterprise data protection (EDP)"
+    ],
+    "image": "./Exam Results — CertLab_files/q19.png"
+  },
+  {
+    "question": "HOTSPOT - Select the answer that correctly completes the sentence.",
+    "options": [
+      "a specific conversation.",
+      "a specific date range of activity.",
+      "all the Microsoft 365 Copilot activity.",
+      "all conversations with a specific agent."
+    ],
+    "answers": [
+      "all the Microsoft 365 Copilot activity."
+    ],
+    "image": "./Exam Results — CertLab_files/q20.png"
+  },
+  {
+    "question": "You use Microsoft 365 Copilot to generate a training plan. You need to check if there are any existing training plans in your organization that are similar to the new training plan. What should you use in Copilot?",
+    "options": [
+      "Search",
+      "Designer",
+      "Apps",
+      "Pages"
+    ],
+    "answers": [
+      "Search"
+    ]
+  },
+  {
+    "question": "You use the Researcher agent in Microsoft 365 Copilot to generate a report. What can you use to verify whether the report was generated by using valid sources?",
+    "options": [
+      "citations",
+      "instructions",
+      "memory",
+      "capabilities"
+    ],
+    "answers": [
+      "citations"
+    ]
+  },
+  {
+    "question": "HOTSPOT - Select the answer that correctly completes the sentence.",
+    "options": [
+      "users exploit vulnerabilities to elicit unauthorized behavior.",
+      "the model is tricked into exposing confidential information.",
+      "the model generates misleading, inaccurate, or irrelevant content.",
+      "users accept the AI-generated output without verifying its accuracy."
+    ],
+    "answers": [
+      "users accept the AI-generated output without verifying its accuracy."
+    ],
+    "image": "./Exam Results — CertLab_files/q23.png"
+  },
+  {
+    "question": "You ask Microsoft 365 Copilot to create a report based on information from the web.\nYou verify the response and discover that some information is fictional.\nWhat is this an example of?",
+    "options": [
+      "deepfake",
+      "fabrication",
+      "overreliance",
+      "prompt injection",
+      "bias"
+    ],
+    "answers": [
+      "fabrication"
+    ]
+  },
+  {
+    "question": "HOTSPOT - For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "YES — YES — YES",
+      "NO — YES — NO",
+      "YES — NO — YES",
+      "NO — NO — YES"
+    ],
+    "answers": [
+      "NO — YES — NO"
+    ],
+    "image": "./Exam Results — CertLab_files/q25.png"
+  },
+  {
+    "question": "HOTSPOT - Select the answer that correctly completes the sentence.",
+    "options": [
+      "deleted immediately.",
+      "deleted after one hour.",
+      "moved to a private notebook.",
+      "moved to your Microsoft OneDrive."
+    ],
+    "answers": [
+      "deleted immediately."
+    ],
+    "image": "./Exam Results — CertLab_files/q26.png"
+  },
+  {
+    "question": "You are using Microsoft 365 Copilot to plan a trip and have asked Copilot to remember several details about the trip.\nYou cancel the trip plans.\nYou need to ensure that Copilot forgets the details.\nWhat should you do?",
+    "options": [
+      "From the My Account portal, delete the Copilot activity history.",
+      "From Copilot, delete memories.",
+      "From Copilot, delete custom instructions.",
+      "From Copilot, delete all the conversation about the trip."
+    ],
+    "answers": [
+      "From Copilot, delete memories."
+    ]
+  },
+  {
+    "question": "You are a marketing assistant preparing for a budget meeting with your manager.\nYou need to evaluate key spending and performance trends from the last year to understand which marketing channels deliver the best return on investment (ROI).\nWhat should you use in Microsoft 365 Copilot to achieve the goal? More than one answer choice may achieve the goal. Select the BEST answer.",
+    "options": [
+      "the Analyst agent",
+      "Chat",
+      "the Researcher agent",
+      "a notebook"
+    ],
+    "answers": [
+      "the Analyst agent"
+    ]
+  },
+  {
+    "question": "You have several pages in Microsoft 365 Copilot related to the research you are doing for a new product.\nYou need to simplify your ability to have many different Copilot conversations about the pages.\nWhat should you do first?",
+    "options": [
+      "Create a story.",
+      "Add the pages to a notebook.",
+      "Add the pages to a conversation.",
+      "Download the pages locally."
+    ],
+    "answers": [
+      "Add the pages to a notebook."
+    ]
+  },
+  {
+    "question": "You are creating a custom analytics agent in the Microsoft 365 Copilot app. The agent will use Microsoft Excel files that contain sales data as knowledge.\nYou need to ensure that the agent can create visualizations, perform mathematical operations, create aggregations, and analyze the data in the files.\nWhat should you add to the agent?",
+    "options": [
+      "a suggested prompt",
+      "code interpreter",
+      "image generator",
+      "a template"
+    ],
+    "answers": [
+      "code interpreter"
+    ]
+  },
+  {
+    "question": "You create a prompt in Microsoft 365 Copilot to help you create a draft project report.\nYou need the prompt to be available in the Copilot Prompt Gallery.\nWhat should you do first?",
+    "options": [
+      "Create a notebook.",
+      "Add an agent.",
+      "Create a page.",
+      "Run the prompt."
+    ],
+    "answers": [
+      "Run the prompt."
+    ]
+  },
+  {
+    "question": "You have a Microsoft Excel workbook open that contains a table. The table contains sales data and the following columns:\n• OrderDate\n• OrderNumber\n• Amount\nYou plan to use Microsoft Copilot in Excel to generate a monthly summary of the sales data in the table.\nWhat should you include in the prompt to generate an effective summary?\nMore than one answer choice may achieve the goal. Select the BEST answer.",
+    "options": [
+      "the desired format of the response",
+      "a specific cell range from the worksheet",
+      "the file name of the workbook",
+      "the clear goal of the summary",
+      "a formula to calculate monthly totals"
+    ],
+    "answers": [
+      "the clear goal of the summary"
+    ]
+  },
+  {
+    "question": "You use Microsoft 365 Copilot.\nYou regularly upload the same five files to Copilot chats.\nYou need to simplify referencing the files in the chats.\nWhat are two ways to achieve the goal? Each correct answer presents a complete solution.\nNOTE: Each correct selection is worth one point.",
+    "options": [
+      "Create an agent that has a knowledge source.",
+      "Send a prompt that includes the files, and then save the prompt.",
+      "Create a notebook that references the files.",
+      "Ask the data engineers to create a fine-tuned model.",
+      "Zip the documents and upload the ZIP file to the chats."
+    ],
+    "answers": [
+      "Create an agent that has a knowledge source.",
+      "Create a notebook that references the files."
+    ]
+  },
+  {
+    "question": "You have a Microsoft 365 subscription.\nYou do NOT have a Microsoft 365 Copilot license.\nWhen you send a prompt in Microsoft 365 Copilot Chat, which three sources does Copilot Chat use to respond? Each correct answer presents part of the solution.\nNOTE: Each correct selection is worth one point.",
+    "options": [
+      "chat data in Microsoft Teams",
+      "your organization's databases",
+      "the prompt context",
+      "organizational data in Microsoft 365",
+      "internet search data",
+      "the conversation history"
+    ],
+    "answers": [
+      "the prompt context",
+      "internet search data",
+      "the conversation history"
+    ]
+  },
+  {
+    "question": "You are a project coordinator for a small consulting firm.\nYou are responsible for tracking client communications, managing project timelines, and preparing weekly status updates for internal stakeholders.\nYou have a Microsoft 365 Copilot license.\nYou create an agent to help you monitor project milestones, follow up on client emails, and generate weekly summary reports.\nWith whom can you share the agent?",
+    "options": [
+      "only the people in your organization",
+      "the people in your organization and people that have personal Microsoft accounts",
+      "only Microsoft Teams channel members",
+      "any person who has a valid email address"
+    ],
+    "answers": [
+      "only the people in your organization"
+    ]
+  },
+  {
+    "question": "HOTSPOT - From Microsoft 365 Copilot, you add custom instructions. For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "1: Yes | 2: Yes | 3: Yes",
+      "1: Yes | 2: Yes | 3: No",
+      "1: Yes | 2: No | 3: Yes",
+      "1: No | 2: No | 3: Yes"
+    ],
+    "answers": [
+      "1: Yes | 2: Yes | 3: No"
+    ],
+    "image": "./Exam Results — CertLab_files/q44.png"
+  },
+  {
+    "question": "HOTSPOT - You create an agent in the Microsoft 365 Copilot app by using a template. For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "1: Yes | 2: Yes | 3: Yes",
+      "1: No | 2: Yes | 3: Yes",
+      "1: Yes | 2: No | 3: Yes",
+      "1: No | 2: No | 3: Yes"
+    ],
+    "answers": [
+      "1: No | 2: Yes | 3: Yes"
+    ],
+    "image": "./Exam Results — CertLab_files/q45.png"
+  },
+  {
+    "question": "HOTSPOT - For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "1: YES | 2: YES | 3: YES",
+      "1: YES | 2: NO | 3: YES",
+      "1: NO | 2: NO | 3: YES",
+      "1: YES | 2: NO | 3: NO"
+    ],
+    "answers": [
+      "1: YES | 2: NO | 3: YES"
+    ],
+    "image": "./Exam Results — CertLab_files/q46.png"
+  },
+  {
+    "question": "HOTSPOT - For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "1: YES | 2: YES | 3: YES",
+      "1: NO | 2: NO | 3: YES",
+      "1: NO | 2: NO | 3: NO",
+      "1: YES | 2: NO | 3: NO"
+    ],
+    "answers": [
+      "1: NO | 2: NO | 3: NO"
+    ],
+    "image": "./Exam Results — CertLab_files/q47.png"
+  },
+  {
+    "question": "HOTSPOT - For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "1: YES | 2: YES | 3: YES",
+      "1: YES | 2: NO | 3: YES",
+      "1: NO | 2: YES | 3: YES",
+      "1: YES | 2: NO | 3: NO"
+    ],
+    "answers": [
+      "1: YES | 2: NO | 3: YES"
+    ],
+    "image": "./Exam Results — CertLab_files/q48.png"
+  },
+  {
+    "question": "You use Microsoft 365 Copilot. You need to delete all your conversations by using the least amount of effort. What is the best approach to achieve the goal? More than one answer choice may achieve the goal. Select the BEST answer.",
+    "options": [
+      "the Microsoft 365 Copilot web app",
+      "the My Account portal in Microsoft 365",
+      "the Microsoft 365 Copilot desktop app",
+      "the Settings app in Windows 11"
+    ],
+    "answers": [
+      "the My Account portal in Microsoft 365"
+    ]
+  },
+  {
+    "question": "HOTSPOT - Select the answer that correctly completes the sentence.",
+    "options": [
+      "CANNOT MODIFY THE SETTINGS OF",
+      "CAN MODIFY THE AGENT INSTRUCTIONS OF",
+      "CAN ADD AN ADDITIONAL SUGGESTED PROMPT TO",
+      "CAN DELETE ONE OF THE SUGGESTED PROMPTS FROM"
+    ],
+    "answers": [
+      "CANNOT MODIFY THE SETTINGS OF"
+    ],
+    "image": "./Exam Results — CertLab_files/q50.png"
+  },
+  {
+    "question": "HOTSPOT - Select the answer that correctly completes the sentence.",
+    "options": [
+      "capabilities",
+      "description",
+      "instructions",
+      "suggested prompts"
+    ],
+    "answers": [
+      "instructions"
+    ],
+    "image": "./Exam Results — CertLab_files/q51.png"
+  },
+  {
+    "question": "HOTSPOT - Select the answer that correctly completes the sentence.",
+    "options": [
+      "microsoft defender for cloud",
+      "microsoft entra id",
+      "microsoft intune",
+      "microsoft purview"
+    ],
+    "answers": [
+      "microsoft purview"
+    ],
+    "image": "./Exam Results — CertLab_files/q52.png"
+  },
+  
+  {
+    "question": "You receive the following response to a prompt: “Sorry, it looks like I can’t respond to this. Let’s try a different topic.” What is a possible cause of the response?",
+    "options": [
+      "The prompt is too vague to illicit a response.",
+      "The prompt contains language that violates safety guidelines.",
+      "The prompt contains more than five requests.",
+      "The prompt is larger than the allowed context window."
+    ],
+    "answers": [
+      "The prompt contains language that violates safety guidelines."
+    ]
+  },
+  {
+    "question": "You are a medical researcher. You need to ensure that Microsoft 365 Copilot responds to you in a professional manner that is appropriate to your field. What is the best approach to achieve the goal? More than one answer choice may achieve the goal. Select the BEST answer.",
+    "options": [
+      "In the conversation, attach an example to your prompts.",
+      "From Settings, configure Custom instructions.",
+      "In the conversation, create a sample prompt and save it to the Copilot Prompt Gallery.",
+      "From Settings, configure Copilot Memory."
+    ],
+    "answers": [
+      "From Settings, configure Custom instructions."
+    ]
+  },
+  {
+    "question": "HOTSPOT - For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "1: YES | 2: YES | 3: YES",
+      "1: YES | 2: YES | 3: NO",
+      "1: NO | 2: NO | 3: YES",
+      "1: YES | 2: NO | 3: NO"
+    ],
+    "answers": [
+      "1: YES | 2: YES | 3: YES"
+    ],
+    "image": "./Exam Results — CertLab_33_files/q55.png"
+  },
+  {
+    "question": "You need to access Microsoft 365 Copilot from a web browser. Which URL should you use?",
+    "options": [
+      "https://m365.cloud.microsoft",
+      "https://copilotstudio.microsoft.com",
+      "https://myapps.microsoft.com",
+      "https://myaccount.microsoft.com"
+    ],
+    "answers": [
+      "https://m365.cloud.microsoft"
+    ]
+  },
+  {
+    "question": "HOTSPOT - You have a Microsoft 365 Copilot license. You plan to run several prompts. What should you use to ensure that Copilot generates the best response for each prompt? More than one answer choice may achieve the goal. To answer, select the BEST options in the answer area. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "1: chat | 2: the researcher agent | 3: the analyst agent",
+      "1: the analyst agent | 2: the researcher agent | 3: chat",
+      "1: the analyst agent | 2: chat | 3: the researcher agent",
+      "1: chat | 2: chat | 3: the researcher agent"
+    ],
+    "answers": [
+      "1: the analyst agent | 2: the researcher agent | 3: chat"
+    ],
+    "image": "./Exam Results — CertLab_33_files/q57.png"
+  },
+  {
+    "question": "HOTSPOT - You have a Microsoft 365 Copilot conversation as shown in the following exhibit.\nUse the drop-down menus to select the answer choice that completes the statement based on the information presented in the graphic.",
+    "options": [
+      "is in a notebook.",
+      "has a sensitivity label applied.",
+      "is not a supported file type.",
+      "is not accessible outside of your organization."
+    ],
+    "answers": [
+      "has a sensitivity label applied."
+    ],
+    "image": "./Exam Results — CertLab_33_files/q58.2.png"
+  },
+  {
+    "question": "HOTSPOT - You are creating an agent in the Microsoft 365 Copilot app. For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "1: yes | 2: yes | 3: yes",
+      "1: yes | 2: yes | 3: no",
+      "1: no | 2: yes | 3: no",
+      "1: no | 2: yes | 3: yes"
+    ],
+    "answers": [
+      "1: yes | 2: yes | 3: no"
+    ],
+    "image": "./Exam Results — CertLab_33_files/q59.png"
+  },
+  {
+    "question": "HOTSPOT - You plan to create an agent by using the Microsoft 365 Copilot app. For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "1: yes | 2: yes | 3: yes",
+      "1: no | 2: yes | 3: no",
+      "1: yes | 2: no | 3: no",
+      "1: no | 2: yes | 3: yes"
+    ],
+    "answers": [
+      "1: no | 2: yes | 3: no"
+    ],
+    "image": "./Exam Results — CertLab_33_files/q60.png"
+  },
+  {
+    "question": "You create a prompt and add several files from your Microsoft OneDrive. You share the prompt to a user by using email. What occurs when the user uses the prompt?",
+    "options": [
+      "The user is granted access to the files automatically and can run the prompt.",
+      "The files are removed from the shared prompt, and the user must add the files manually before they can run the prompt.",
+      "The user is prompted to request access to the files when they attempt to run the prompt.",
+      "The user can run the prompt successfully only if they have access to the files in your OneDrive."
+    ],
+    "answers": [
+      "The user can run the prompt successfully only if they have access to the files in your OneDrive."
+    ]
+  },
+  {
+    "question": "In Microsoft 365 Copilot, you save a prompt. Which two actions can you perform for the saved prompt? Each correct answer presents a complete the solution. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "Modify the saved prompt text.",
+      "Remove the saved prompt from the Copilot Prompt Gallery.",
+      "Update the title of the saved prompt.",
+      "Schedule the saved prompt to run daily.",
+      "Share the saved prompt to a Microsoft Teams team."
+    ],
+    "answers": [
+      "Modify the saved prompt text.",
+      "Update the title of the saved prompt."
+    ]
+  },
+  {
+    "question": "HOTSPOT - For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "1: yes | 2: yes | 3: yes",
+      "1: no | 2: yes | 3: yes",
+      "1: no | 2: no | 3: yes",
+      "1: yes | 2: no | 3: no"
+    ],
+    "answers": [
+      "1: no | 2: no | 3: yes"
+    ],
+    "image": "./Exam Results — CertLab_33_files/q63.png"
+  },
+  {
+    "question": "HOTSPOT - For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "1: yes | 2: yes | 3: yes",
+      "1: no | 2: no | 3: yes",
+      "1: no | 2: yes | 3: no",
+      "1: yes | 2: no | 3: no"
+    ],
+    "answers": [
+      "1: no | 2: no | 3: yes"
+    ],
+    "image": "./Exam Results — CertLab_33_files/q64.png"
+  },
+  {
+    "question": "HOTSPOT - For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "1: yes | 2: yes | 3: yes",
+      "1: yes | 2: no | 3: yes",
+      "1: no | 2: yes | 3: no",
+      "1: yes | 2: yes | 3: no"
+    ],
+    "answers": [
+      "1: yes | 2: no | 3: yes"
+    ],
+    "image": "./Exam Results — CertLab_33_files/q65.png"
+  },
+  {
+    "question": "HOTSPOT - For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "1: yes | 2: yes | 3: yes",
+      "1: no | 2: yes | 3: yes",
+      "1: yes | 2: yes | 3: no",
+      "1: no | 2: no | 3: yes"
+    ],
+    "answers": [
+      "1: yes | 2: yes | 3: yes"
+    ],
+    "image": "./Exam Results — CertLab_33_files/q66.png"
+  },
+  {
+    "question": "HOTSPOT - Select the answer that correctly completes the sentence.",
+    "options": [
+      "agent settings",
+      "capabilities",
+      "instructions",
+      "suggested prompts"
+    ],
+    "answers": [
+      "suggested prompts"
+    ],
+    "image": "./Exam Results — CertLab_33_files/q67.png"
+  },
+  {
+    "question": "You plan to summarize a proposal for a partnership between your company and another company.\nYou need to use Microsoft 365 Copilot to summarize the information in the proposal as a bulleted list of three to five key points for a project kickoff meeting. Each bullet point must be concise and simply worded.\nWhich two details should you include in the prompt? Each correct answer presents part of the solution.\nNOTE: Each correct selection is worth one point.",
+    "options": [
+      "a list of contact details for key stakeholders of the partnership",
+      "profiles of both companies generated by using the Researcher agent",
+      "a specific knowledge source to ground the response",
+      "concise instructions for what to do with the proposal"
+    ],
+    "answers": [
+      "a specific knowledge source to ground the response",
+      "concise instructions for what to do with the proposal"
+    ]
+  },
+  {
+    "question": "In a Microsoft 365 Copilot conversation, you generate a report, and then edit the report in a page.\nYou need to collaborate with a colleague on the report.\nWhat are two ways to achieve the goal?\nEach correct answer presents a complete the solution.\nNOTE: Each correct selection is worth one point.",
+    "options": [
+      "Mention the colleague in the page.",
+      "Open the page in Microsoft Word.",
+      "Share the page link.",
+      "Add the page to a notebook."
+    ],
+    "answers": [
+      "Mention the colleague in the page.",
+      "Share the page link."
+    ]
+  },
+  {
+    "question": "You attend many Microsoft Teams meetings.\nYou want to ensure that you can catch up on key points and next steps after each meeting.\nWhich Microsoft 365 Copilot feature should you use after the meetings?",
+    "options": [
+      "Recap",
+      "Meeting Whiteboard",
+      "Meeting info",
+      "Thread summaries"
+    ],
+    "answers": [
+      "Recap"
+    ]
+  },
+  {
+    "question": "You are creating a custom agent in the Microsoft 365 Copilot app for the marketing team at your company. The agent will be used to produce marketing collateral, including copy, logos and artwork.\nWhat should you add to the agent?\nMore than one answer choice may achieve the goal. Select theBESTanswer.",
+    "options": [
+      "code interpreter",
+      "image generator",
+      "a suggested prompt",
+      "a template"
+    ],
+    "answers": [
+      "image generator"
+    ]
+  },
+  {
+    "question": "You use Microsoft 365 Copilot to create a proposal in Microsoft Word based on a document in a Microsoft SharePoint library.\nYou need to ensure that the information cited in the proposal is accurate.\nWhat is the best approach to achieve the goal?\nMore than one answer choice may achieve the goal. Select theBESTanswer.",
+    "options": [
+      "Manually verify the citations in the generated content.",
+      "Use Copilot in Word to verify the citations.",
+      "Create an agent that contains your organization's editorial standards and use the agent to verify the citations.",
+      "Create a notebook that contains all the reference material and use the notebook to verify the citations."
+    ],
+    "answers": [
+      "Manually verify the citations in the generated content."
+    ]
+  },
+  {
+    "question": "HOTSPOT - You are a business user who uses Microsoft 365 apps and services, including Microsoft Teams. You have a work account. You want to use Microsoft 365 Copilot to help with meetings. For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "1: yes | 2: yes | 3: yes",
+      "1: no | 2: yes | 3: yes",
+      "1: no | 2: yes | 3: no",
+      "1: yes | 2: no | 3: no"
+    ],
+    "answers": [
+      "1: no | 2: yes | 3: no"
+    ],
+    "image": "./Exam Results — CertLab_33_files/q73.png"
+  },
+  {
+    "question": "You sign in to the Microsoft 365 Copilot app by using your work account as shown in the following exhibit. A colleague tells you that when they open the Microsoft 365 Copilot app, they have access to the Researcher agent. You need to access to the Researcher agent. What should you do?",
+    "options": [
+      "Request a Microsoft 365 Copilot license from an administrator.",
+      "Select Explore agents and then search for Researcher.",
+      "Sign in to the Copilot app by using a personal account.",
+      "From Microsoft Edge, use your work account to sign in to https://copilot.microsoft.com."
+    ],
+    "answers": [
+      "Select Explore agents and then search for Researcher."
+    ],
+    "image": "./Exam Results — CertLab_33_files/q74.png"
+  },
+  {
+    "question": "HOTSPOT - Select the answer that correctly completes the sentence.",
+    "options": [
+      "the Configure tab",
+      "a Copilot notebook",
+      "a Copilot page",
+      "the Describe tab"
+    ],
+    "answers": [
+      "the Describe tab"
+    ],
+    "image": "./Exam Results — CertLab_33_files/q75.png"
+  },
+  {
+    "question": "HOTSPOT - What are two limitations of prompt scheduling in Microsoft 365 Copilot?\nTo answer, select the appropriate options in the answer area. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "Once per hour - 15 times",
+      "Once per day - 365 times",
+      "Once per day - 15 times",
+      "Once per week - Unlimited"
+    ],
+    "answers": [
+      "Once per day - 15 times"
+    ],
+    "image": "./Exam Results — CertLab_33_files/q76.png"
+  },
+  {
+    "question": "HOTSPOT - Select the answer that correctly completes the sentence.",
+    "options": [
+      "an agent",
+      "a conversation",
+      "a notebook",
+      "a page"
+    ],
+    "answers": [
+      "a page"
+    ],
+    "image": "./Exam Results — CertLab_33_files/q77.png"
+  },
+  {
+    "question": "HOTSPOT - For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "YES - YES - NO",
+      "YES - NO - YES",
+      "YES - NO - NO",
+      "NO - NO - NO"
+    ],
+    "answers": [
+      "YES - NO - NO"
+    ],
+    "image": "./Exam Results — CertLab_33_files/q78.png"
+  },
+  {
+    "question": "HOTSPOT - You run a prompt by using the Researcher agent in Microsoft 365 Copilot. For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "No - Yes - No",
+      "Yes - Yes - No",
+      "Yes - Yes - Yes",
+      "No - No - Yes"
+    ],
+    "answers": [
+      "Yes - Yes - Yes"
+    ],
+    "image": "./Exam Results — CertLab_33_files/q79.png"
+  },
+  {
+    "question": "You join an internal Microsoft Teams meeting late and want to catch up on what you missed. The meeting is being recorded. You need to summarize the portion of the meeting that you missed as soon as possible. What is the best approach to achieve the goal? More than one answer choice may achieve the goal. Select the BEST answer.",
+    "options": [
+      "From the Teams app, ask Copilot in Teams to summarize what you missed so far.",
+      "From the meeting, read the transcript.",
+      "From the Microsoft 365 Copilot app, ask Copilot to tell you what you missed.",
+      "From the Teams app, view the intelligent recap."
+    ],
+    "answers": [
+      "From the Teams app, ask Copilot in Teams to summarize what you missed so far."
+    ]
+  },
+  {
+    "question": "You have an open Microsoft Word document that has a sensitivity label named Highly Confidential applied. From Microsoft PowerPoint, you plan to use Microsoft 365 Copilot to generate a presentation of the Word document. What will be the result?",
+    "options": [
+      "Copilot will be unable to generate the presentation.",
+      "Copilot will generate the presentation and will prompt you for a label.",
+      "Copilot will generate the presentation and apply the Highly Confidential label.",
+      "Copilot will generate the presentation and will NOT apply a label."
+    ],
+    "answers": [
+      "Copilot will generate the presentation and apply the Highly Confidential label."
+    ]
+  },
+  {
+    "question": "HOTSPOT - For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "1: yes | 2: yes | 3: yes",
+      "1: no | 2: yes | 3: yes",
+      "1: yes | 2: no | 3: yes",
+      "1: no | 2: yes | 3: no"
+    ],
+    "answers": [
+      "1: yes | 2: yes | 3: yes"
+    ],
+    "image": "./Exam Results — CertLab_33_files/q82.png"
+  },
+  {
+    "question": "HOTSPOT - You are evaluating the features of Microsoft 365 Copilot notebooks. For each of the following statements, select Yes if the statement is true. Otherwise, select No. NOTE: Each correct selection is worth one point.",
+    "options": [
+      "1: yes | 2: yes | 3: yes",
+      "1: no | 2: yes | 3: no",
+      "1: no | 2: no | 3: no",
+      "1: yes | 2: no | 3: no"
+    ],
+    "answers": [
+      "1: no | 2: yes | 3: no"
+    ],
+    "image": "./Exam Results — CertLab_33_files/q83.png"
+  },
+  {
+    "question": "What is the default retention period for Microsoft 365 Copilot conversations?",
+    "options": [
+      "30 days",
+      "60 days",
+      "90 days",
+      "Permanently"
+    ],
+    "answers": [
+      "30 days"
+    ]
+  },
+  {
+    "question": "HOTSPOT – For each of the following statements, select Yes if the statement is true. Otherwise, select No.\nStatement:“When Copilot performs a search based on a user prompt, it uses the Bing search service.”",
+    "options": [
+      "YES",
+      "NO"
+    ],
+    "answers": [
+      "YES"
+    ]
+  }
+];
+
+// ================= SHUFFLE =================
+function shuffle(array) {
+    const result = [...array];
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+}
+
+// ================= INIT =================
+let quizQuestions = shuffle(
+    questions.map(q => ({
+        ...q,
+        options: shuffle(q.options)
+    }))
+);
+
+let currentIndex = 0;
+let score = 0;
+
+// ================= ELEMENTS =================
+const questionEl = document.getElementById("question");
+const optionsEl = document.getElementById("options");
+const resultEl = document.getElementById("result");
+const progressEl = document.getElementById("progress");
+const progressFill = document.getElementById("progressFill");
+const imgEl = document.getElementById("questionImage");
+
+const submitBtn = document.getElementById("submitBtn");
+const nextBtn = document.getElementById("nextBtn");
+
+// ================= LOAD =================
+function loadQuestion() {
+
+    const q = quizQuestions[currentIndex];
+
+    progressEl.textContent =
+        `Câu ${currentIndex + 1}/${quizQuestions.length}`;
+
+    progressFill.style.width =
+        ((currentIndex + 1) / quizQuestions.length) * 100 + "%";
+
+    questionEl.textContent = q.question;
+
+    // IMAGE
+    if (q.image) {
+        imgEl.src = q.image;
+        imgEl.style.display = "block";
+    } else {
+        imgEl.style.display = "none";
+    }
+
+    // RENDER OPTIONS (radio or checkbox)
+    const inputType = q.answers.length > 1 ? "checkbox" : "radio";
+
+    optionsEl.innerHTML = q.options.map(opt => `
+        <div class="option">
+            <label>
+                <input type="${inputType}" name="answer" value="${opt}">
+                <span>${opt}</span>
+            </label>
+        </div>
+    `).join("");
+
+    resultEl.innerHTML = "";
+
+    submitBtn.disabled = false;
+    nextBtn.style.display = "none";
+}
+
+// ================= SUBMIT =================
+function submitAnswer() {
+
+    const q = quizQuestions[currentIndex];
+
+    let selected = [...optionsEl.querySelectorAll("input:checked")]
+        .map(x => x.value)
+        .sort();
+
+    if (selected.length === 0) {
+        alert("Vui lòng chọn đáp án");
+        return;
+    }
+
+    const correct = [...q.answers].sort();
+
+    const isCorrect =
+        JSON.stringify(selected) === JSON.stringify(correct);
+
+    if (isCorrect) {
+        score++;
+        resultEl.className = "correct";
+        resultEl.innerHTML = "✓ Chính xác";
+    } else {
+        resultEl.className = "wrong";
+        resultEl.innerHTML =
+            "✗ Sai. Đáp án đúng: " + q.answers.join(", ");
+    }
+
+    optionsEl.querySelectorAll("input")
+        .forEach(x => x.disabled = true);
+
+    submitBtn.disabled = true;
+    nextBtn.style.display = "inline-block";
+}
+
+// ================= NEXT =================
+function nextQuestion() {
+
+    currentIndex++;
+
+    if (currentIndex >= quizQuestions.length) {
+        finishQuiz();
+        return;
+    }
+
+    loadQuestion();
+}
+
+// ================= FINISH =================
+function finishQuiz() {
+
+    document.getElementById("quiz").style.display = "none";
+    document.getElementById("summary").style.display = "block";
+
+    const percent =
+        Math.round(score * 100 / quizQuestions.length);
+
+    document.getElementById("score").innerHTML = `
+        <h3>${score}/${quizQuestions.length}</h3>
+        <p>Đúng: ${percent}%</p>
+    `;
+}
+
+// ================= EVENTS =================
+submitBtn.addEventListener("click", submitAnswer);
+nextBtn.addEventListener("click", nextQuestion);
+
+// ================= START =================
+loadQuestion();
+
+</script>
+
+</body>
+</html>
